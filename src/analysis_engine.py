@@ -1,5 +1,4 @@
 import pandas as pd
-
 from src.column_mapper import coerce_numeric_columns
 from src.customer_analysis import classify_customers
 from src.customer_segmentation import segment_customers
@@ -7,7 +6,6 @@ from src.dataset_profiler import profile_dataset
 from src.priority_manager import prioritize_customers
 from src.recommendation_engine import generate_recommendations
 from src.retention_analysis import analyze_engagement, predict_churn
-
 
 def prepare_dataset_analysis(data: pd.DataFrame):
     """

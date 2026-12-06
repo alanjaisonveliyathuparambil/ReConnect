@@ -14,31 +14,21 @@
                 <div class="brand-icon">R</div>
                 <h2>ReConnect</h2>
             </div>
-
             <p class="menu-label">MAIN MENU</p>
-
             <nav>
                 <a href="/" class="nav-item active">Dashboard</a>
                 <a href="/customers" class="nav-item">Customers</a>
                 <a href="{{ url_for('retention_page') }}" class="nav-item">
                     {% if profile and not profile.has_churn %}Customer Intelligence{% else %}Retention Intelligence{% endif %}
-                </a>
-                
+                </a>     
             </nav>
-
-            <div class="sidebar-bottom">
-                <p>Customer Intelligence Platform</p>
-                <span>Universal Engine v2.0</span>
-            </div>
         </aside>
-
         <main class="main-content">
             <header class="topbar">
                 <div>
                     <p class="welcome">CUSTOMER INTELLIGENCE</p>
                     <h2>Dashboard Overview</h2>
                 </div>
-
                 <div class="topbar-right">
                     <div class="admin">
                         <div class="avatar">A</div>
@@ -49,7 +39,6 @@
                     </div>
                 </div>
             </header>
-
             <section class="hero">
                 <div>
                     <p class="hero-tag">WELCOME TO RECONNECT</p>
@@ -57,13 +46,11 @@
                 </div>
                 <div class="hero-symbol">R</div>
             </section>
-
             <section class="section">
                 <div class="section-heading">
                     <h3>Active Dataset &amp; Analysis Mode</h3>
                     {% if is_custom_dataset %}<form method="POST" action="/datasets/reset" style="margin:0;"><button type="submit" class="reset-button">Reset to Default Dataset</button></form>{% endif %}
                 </div>
-
                 <div class="metric-card">
                     <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px;">
                         <div>
@@ -84,7 +71,6 @@
                                 <small>Upload a customer CSV dataset to begin analysis.</small>
                             {% endif %}
                         </div>
-
                         <form
                             method="POST"
                             action="/upload-dataset"
@@ -103,13 +89,11 @@
                             </button>
                         </form>
                     </div>
-
                     {% if upload_success %}
                         <p style="color: #16a34a; margin-top: 14px; font-weight: 600;">
                             Dataset uploaded and activated successfully. All metrics updated below.
                         </p>
                     {% endif %}
-
                     {% if upload_error %}
                         <p style="color: #dc2626; margin-top: 14px; font-weight: 600;">
                             Upload failed: {{ upload_error }}
@@ -117,7 +101,6 @@
                     {% endif %}
                 </div>
             </section>
-
             {% if error %}
                 <section class="section">
                     <div class="metric-card" style="border-left: 4px solid #dc2626;">
@@ -131,7 +114,6 @@
                         <h3>Customer Overview</h3>
                         <span>{{ profile.analysis_type if profile else 'Live dataset statistics' }}</span>
                     </div>
-
                     <div class="metrics">
                         {% for kpi in analytics.kpis %}
                             <div class="metric-card">
@@ -142,14 +124,12 @@
                         {% endfor %}
                     </div>
                 </section>
-
                 {% if analytics.charts %}
                 <section class="section">
                     <div class="section-heading">
                         <h3>Visual Intelligence</h3>
                         <span>Automatically generated from available dataset columns</span>
                     </div>
-
                     <div class="metrics" style="grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));">
                         {% for chart in analytics.charts %}
                             <div class="metric-card">
@@ -163,14 +143,12 @@
                     </div>
                 </section>
                 {% endif %}
-
                 {% if analytics.segment_summary %}
                 <section class="section">
                     <div class="section-heading">
                         <h3>Discovered Customer Segments</h3>
                         <span>Unsupervised clustering based on behavioral &amp; demographic features</span>
                     </div>
-
                     <div class="metrics">
                         {% for seg in analytics.segment_summary %}
                             <div class="metric-card">
@@ -182,14 +160,12 @@
                     </div>
                 </section>
                 {% endif %}
-
                 {% if summary.available %}
                 <section class="section">
                     <div class="section-heading">
                         <h3>Customer Activity Classification</h3>
                         <span>Based on {{ profile.column_roles.purchase_recency or 'recency' }}</span>
                     </div>
-
                     <div class="metrics">
                         <div class="metric-card">
                             <p>Active (0-30d)</p>
@@ -210,13 +186,11 @@
                     </div>
                 </section>
                 {% endif %}
-
                 <section class="section">
                     <div class="section-heading">
                         <h3>Customer Data Preview</h3>
                         <span>First 8 processed records</span>
                     </div>
-
                     {% if customer_preview %}
                         <div class="table-container" style="overflow-x: auto;">
                             <table class="customer-table">
@@ -247,13 +221,11 @@
                     {% endif %}
                 </section>
             {% endif %}
-
             <footer>
                 ReConnect &copy; 2026 | Universal Customer Intelligence &amp; Retention Platform
             </footer>
         </main>
     </div>
-
     {% if analytics.charts %}
     <script id="chart-configs-data" type="application/json">
         {{ analytics.charts | tojson }}

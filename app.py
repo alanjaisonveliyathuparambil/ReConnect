@@ -13,43 +13,31 @@ from src.data_loader import (
     set_active_dataset
 )
 from src.dataset_manager import inspect_and_store_dataset
-
 app = Flask(__name__)
-
 BASE_DIR = Path(__file__).resolve().parent
 UPLOAD_DIR = BASE_DIR / "data" / "uploads"
-
 app.config["MAX_CONTENT_LENGTH"] = 50 * 1024 * 1024
-
 _ANALYSIS_CACHE = {
     "key": None,
     "data": None,
     "profile": None
 }
 
-
 def get_analyzed_dataset():
     active_path = get_active_dataset_path()
     target_path = Path(active_path) if active_path else DEFAULT_DATASET_PATH
-
     if not target_path.exists():
         raise FileNotFoundError(f"Dataset not found: {target_path}")
-
     stat = target_path.stat()
     cache_key = (str(target_path.resolve()), stat.st_mtime_ns, stat.st_size)
-
     if _ANALYSIS_CACHE["key"] == cache_key and _ANALYSIS_CACHE["data"] is not None:
         return _ANALYSIS_CACHE["data"].copy(), _ANALYSIS_CACHE["profile"]
-
     raw_data = load_customer_data(target_path)
     analyzed_df, profile = prepare_dataset_analysis(raw_data)
-
     _ANALYSIS_CACHE["key"] = cache_key
     _ANALYSIS_CACHE["data"] = analyzed_df.copy()
     _ANALYSIS_CACHE["profile"] = profile
-
     return analyzed_df, profile
-
 
 def _safe_mean(df, col):
     if not col or col not in df.columns:
@@ -58,7 +46,6 @@ def _safe_mean(df, col):
     if len(series) == 0:
         return None
     return round(float(series.mean()), 2)
-
 
 def _build_dashboard_analytics(df, profile):
     roles = profile["column_roles"]
@@ -73,7 +60,6 @@ def _build_dashboard_analytics(df, profile):
     ]
 
     charts = []
-
     if has_churn:
         actual_churned = int((df["Churned"] == 1).sum()) if "Churned" in df.columns else 0
         predicted_churn = int((df["Predicted_Churn"] == 1).sum()) if "Predicted_Churn" in df.columns else 0
@@ -233,7 +219,6 @@ def _build_dashboard_analytics(df, profile):
         "segment_summary": segment_summary
     }
 
-
 def _select_customer_table_columns(df, profile):
     roles = profile["column_roles"]
     has_churn = profile.get("has_churn", False)
@@ -276,7 +261,6 @@ def _select_customer_table_columns(df, profile):
 
     return selected[:8]
 
-
 @app.route("/upload-dataset", methods=["POST"])
 def upload_dataset():
     try:
@@ -288,13 +272,11 @@ def upload_dataset():
     except Exception as exception:
         return redirect(url_for("home", upload_error=str(exception)))
 
-
 @app.route("/datasets/reset", methods=["POST"])
 def reset_default_dataset():
     clear_active_dataset()
     _ANALYSIS_CACHE["key"] = None
     return redirect(url_for("home", uploaded="success"))
-
 
 @app.errorhandler(413)
 def file_too_large(error):
@@ -304,7 +286,6 @@ def file_too_large(error):
             upload_error="File is too large. Please upload a CSV file smaller than 50 MB."
         )
     ), 413
-
 
 @app.route("/")
 def home():
@@ -365,7 +346,6 @@ def home():
             upload_error=upload_error,
             error=str(exception)
         )
-
 
 @app.route("/customers")
 def customers_page():
@@ -467,7 +447,6 @@ def customers_page():
             error=str(exception)
         )
 
-
 @app.route("/customers/<reference>")
 def customer_profile(reference):
     try:
@@ -542,7 +521,6 @@ def customer_profile(reference):
 
     except Exception as exception:
         return str(exception), 500
-
 
 @app.route("/retention")
 def retention_page():
@@ -654,10 +632,8 @@ def export_retention():
             as_attachment=True,
             download_name=filename
         )
-
     except Exception as exception:
         return str(exception), 500
-
 
 if __name__ == "__main__":
     app.run(debug=True)

@@ -1,7 +1,5 @@
 import re
 import pandas as pd
-
-
 def normalize_column_name(column_name):
     """Convert column names into a consistent lowercase alphanumeric string."""
     return re.sub(
@@ -9,8 +7,6 @@ def normalize_column_name(column_name):
         "",
         str(column_name).strip().lower()
     )
-
-
 COLUMN_ALIASES = {
     "customer_id": {
         "customerid", "clientid", "userid", "user_id",
@@ -78,19 +74,14 @@ COLUMN_ALIASES = {
         "lastactivitydate", "transactiondate"
     }
 }
-
-
 POSITIVE_TARGET_VALUES = {
     "yes", "true", "1", "1.0", "churned", "cancelled",
     "canceled", "exited", "left", "lost"
 }
-
 NEGATIVE_TARGET_VALUES = {
     "no", "false", "0", "0.0", "active", "retained",
     "notchurned", "not churned", "stayed", "existing"
 }
-
-
 def coerce_numeric_columns(data, protected_columns=None):
     """
     Convert object/string columns that contain >= 85% numeric values
@@ -104,15 +95,12 @@ def coerce_numeric_columns(data, protected_columns=None):
             continue
         if pd.api.types.is_numeric_dtype(result[column]):
             continue
-
         non_null = result[column].dropna().astype(str).str.strip()
         non_null = non_null[non_null != ""]
         if len(non_null) == 0:
             continue
-
         cleaned = non_null.str.replace(r"[$,]", "", regex=True)
         converted = pd.to_numeric(cleaned, errors="coerce")
-
         if converted.notna().mean() >= 0.85:
             full_cleaned = (
                 result[column]
@@ -121,10 +109,7 @@ def coerce_numeric_columns(data, protected_columns=None):
                 .str.replace(r"[$,]", "", regex=True)
             )
             result[column] = pd.to_numeric(full_cleaned, errors="coerce")
-
     return result
-
-
 def detect_target_column(columns, data=None):
     """
     Find a likely churn target using its column name.
@@ -134,7 +119,6 @@ def detect_target_column(columns, data=None):
         normalize_column_name(column): column
         for column in columns
     }
-
     target_column = None
     for alias in COLUMN_ALIASES["target"]:
         normalized_alias = normalize_column_name(alias)
@@ -144,24 +128,18 @@ def detect_target_column(columns, data=None):
 
     if target_column is None:
         return None
-
     if data is None:
         return target_column
-
     values = data[target_column].dropna()
     if values.nunique() != 2:
         return None
-
     normalized_vals = {
         str(v).strip().lower() for v in values.unique()
     }
     valid_vocab = POSITIVE_TARGET_VALUES | NEGATIVE_TARGET_VALUES
     if not normalized_vals.issubset(valid_vocab):
         return None
-
     return target_column
-
-
 def detect_column_roles(dataset_info, data=None):
     """
     Identify customer IDs, targets, semantic business roles, and ML features.
@@ -169,12 +147,10 @@ def detect_column_roles(dataset_info, data=None):
     columns = dataset_info.get("columns", [])
     numeric_columns = dataset_info.get("numeric_columns", [])
     categorical_columns = dataset_info.get("categorical_columns", [])
-
     normalized_columns = {
         normalize_column_name(column): column
         for column in columns
     }
-
     detected = {}
     for role, aliases in COLUMN_ALIASES.items():
         detected[role] = None
@@ -183,30 +159,23 @@ def detect_column_roles(dataset_info, data=None):
             if normalized_alias in normalized_columns:
                 detected[role] = normalized_columns[normalized_alias]
                 break
-
     customer_id = detected["customer_id"]
     target_column = detect_target_column(columns, data)
     detected["target"] = target_column
-
-    # Collect all location columns (e.g. both Country and City if present)
     location_aliases = {normalize_column_name(a) for a in COLUMN_ALIASES["location"]}
     location_columns = [
         col for col in columns
         if normalize_column_name(col) in location_aliases
     ]
-
     excluded = {customer_id, target_column, "Customer_Reference", "Churned"}
-
     numeric_features = [
         column for column in numeric_columns
         if column not in excluded
     ]
-
     categorical_features = [
         column for column in categorical_columns
         if column not in excluded
     ]
-
     classified_columns = set(numeric_features + categorical_features)
     if customer_id:
         classified_columns.add(customer_id)
@@ -217,7 +186,6 @@ def detect_column_roles(dataset_info, data=None):
         column for column in columns
         if column not in classified_columns
     ]
-
     return {
         "customer_id": customer_id,
         "target_column": target_column,

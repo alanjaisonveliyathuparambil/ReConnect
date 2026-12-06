@@ -9,7 +9,6 @@ from sklearn.metrics import accuracy_score, roc_auc_score
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
-
 from src.column_mapper import (
     NEGATIVE_TARGET_VALUES,
     POSITIVE_TARGET_VALUES,
@@ -19,11 +18,9 @@ from src.column_mapper import (
 )
 from src.data_loader import get_active_dataset_path
 
-
 BASE_DIR = Path(__file__).resolve().parent.parent
 MODEL_PATH = BASE_DIR / "models" / "churn_model.pkl"
 ACTIVE_MODEL_PATH = BASE_DIR / "models" / "active_churn_model.pkl"
-
 
 def _normalize_target(data: pd.DataFrame):
     result = data.copy()
@@ -45,9 +42,7 @@ def _normalize_target(data: pd.DataFrame):
         raise ValueError(
             "No valid binary churn target column was found."
         )
-
     values = result[target_column]
-
     if pd.api.types.is_numeric_dtype(values):
         converted = pd.to_numeric(values, errors="coerce")
         if not set(converted.dropna().unique()).issubset({0, 1}):
@@ -69,9 +64,7 @@ def _normalize_target(data: pd.DataFrame):
                 "The churn target values could not be interpreted."
             )
         result["Churned"] = converted
-
     return result, target_column, roles
-
 
 def _build_rf_pipeline(numeric_columns, categorical_columns):
     transformers = []
@@ -93,9 +86,7 @@ def _build_rf_pipeline(numeric_columns, categorical_columns):
             ]),
             categorical_columns
         ))
-
     preprocessor = ColumnTransformer(transformers=transformers)
-
     return Pipeline([
         ("preprocessor", preprocessor),
         ("classifier", RandomForestClassifier(
@@ -106,40 +97,32 @@ def _build_rf_pipeline(numeric_columns, categorical_columns):
         ))
     ])
 
-
 def predict_churn(data: pd.DataFrame) -> pd.DataFrame:
     result, target_column, roles = _normalize_target(data)
-
     protected = [
         col for col in [roles.get("customer_id"), target_column, "Churned", "Customer_Reference"]
         if col is not None
     ]
     result = coerce_numeric_columns(result, protected_columns=protected)
-
     active_path = get_active_dataset_path()
-
     if active_path is None:
         if not MODEL_PATH.exists():
             raise FileNotFoundError(
                 "Original churn model not found. Train the original model first."
             )
-
         bundle = joblib.load(MODEL_PATH)
         model = bundle["model"]
         preprocessor = bundle["preprocessor"]
         feature_columns = bundle["feature_columns"]
-
         X = result.drop(
             columns=["Churned", target_column],
             errors="ignore"
         )
-
         missing_columns = set(feature_columns) - set(X.columns)
         if missing_columns:
             raise ValueError(
                 f"Missing customer features: {sorted(missing_columns)}"
             )
-
         X = X[feature_columns]
         probabilities = model.predict_proba(
             preprocessor.transform(X)
@@ -192,19 +175,15 @@ def predict_churn(data: pd.DataFrame) -> pd.DataFrame:
                 raise ValueError(
                     "No usable customer features were found."
                 )
-
             X = result[feature_columns]
             y = result["Churned"]
-
             valid_rows = y.notna()
             X = X.loc[valid_rows]
             y = y.loc[valid_rows].astype(int)
-
             if y.nunique() != 2 or len(y) < 10:
                 raise ValueError(
                     "The churn target must contain at least 10 valid rows across both classes."
                 )
-
             numeric_columns = X.select_dtypes(
                 include="number"
             ).columns.tolist()
@@ -213,7 +192,6 @@ def predict_churn(data: pd.DataFrame) -> pd.DataFrame:
                 column for column in feature_columns
                 if column not in numeric_columns
             ]
-
             # Out-of-sample holdout validation before fitting full deployment model
             val_auc = None
             val_acc = None
@@ -239,13 +217,11 @@ def predict_churn(data: pd.DataFrame) -> pd.DataFrame:
                 "validation_auc": val_auc,
                 "validation_accuracy": val_acc
             }
-
             ACTIVE_MODEL_PATH.parent.mkdir(
                 parents=True,
                 exist_ok=True
             )
             joblib.dump(cached, ACTIVE_MODEL_PATH)
-
         model = cached["model"]
         feature_columns = cached["feature_columns"]
         val_auc = cached.get("validation_auc")
@@ -262,16 +238,12 @@ def predict_churn(data: pd.DataFrame) -> pd.DataFrame:
     )
     if val_auc is not None:
         result.attrs["model_validation_auc"] = val_auc
-
     return result
-
 
 def analyze_engagement(data: pd.DataFrame, roles: dict = None) -> pd.DataFrame:
     result = data.copy()
-
     indicators = [[] for _ in range(len(result))]
     analyzed_count = 0
-
     def apply_rule(col_name, label, condition_fn, is_rate=False):
         nonlocal analyzed_count
         if not col_name or col_name not in result.columns:
@@ -329,5 +301,4 @@ def analyze_engagement(data: pd.DataFrame, roles: dict = None) -> pd.DataFrame:
             else "Moderate" if count >= 1
             else "Good"
         )
-
     return result

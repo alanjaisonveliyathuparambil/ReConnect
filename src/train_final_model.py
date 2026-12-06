@@ -18,6 +18,5 @@ def train_final_model():
     print("Final model trained and saved successfully!")
     print("Model: Gradient Boosting")
     print("Saved at: models/churn_model.pkl")
-
 if __name__ == "__main__":
     train_final_model()

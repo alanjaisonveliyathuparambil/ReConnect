@@ -19,15 +19,9 @@
                 <a href="/customers" class="nav-item active">Customers</a>
                 <a href="{{ url_for('retention_page') }}" class="nav-item">
                     {% if profile and not profile.has_churn %}Customer Intelligence{% else %}Retention Intelligence{% endif %}
-                </a>
-                
+                </a>      
             </nav>
-            <div class="sidebar-bottom">
-                <p>Customer Intelligence Platform</p>
-                <span>Universal Engine v2.0</span>
-            </div>
         </aside>
-
         <main class="main-content">
             <header class="topbar">
                 <div>
@@ -42,13 +36,11 @@
                     </div>
                 </div>
             </header>
-
             <section class="section">
                 <div class="section-heading">
                     <h3>All Customers</h3>
                     <span>{{ "{:,}".format(total_customers) }} customers found</span>
                 </div>
-
                 <form method="GET" action="/customers" class="filter-form">
                     <input
                         type="text"
@@ -56,7 +48,6 @@
                         placeholder="Search reference, ID, segment, or attributes..."
                         value="{{ search }}"
                     >
-
                     <select name="filter" aria-label="{{ filter_label }}">
                         {% for opt in filter_options %}
                             <option value="{{ opt }}" {% if selected_filter == opt %}selected{% endif %}>
@@ -64,7 +55,6 @@
                             </option>
                         {% endfor %}
                     </select>
-
                     <select name="sort" aria-label="Sort order">
                         <option value="default" {% if sort_by == "default" %}selected{% endif %}>Sort: Reference (A-Z)</option>
                         <option value="priority" {% if sort_by == "priority" %}selected{% endif %}>Sort: Highest Priority</option>
@@ -72,11 +62,9 @@
                             <option value="churn" {% if sort_by == "churn" %}selected{% endif %}>Sort: Highest Churn Risk</option>
                         {% endif %}
                     </select>
-
                     <button type="submit">Apply Filters</button>
                     <a href="/customers" class="reset-button">Reset</a>
                 </form>
-
                 {% if error %}
                     <p style="color: #dc2626;">{{ error }}</p>
                 {% else %}
@@ -122,7 +110,6 @@
                             </tbody>
                         </table>
                     </div>
-
                     <div class="pagination">
                         <span>Page {{ page }} of {{ total_pages }}</span>
                         {% if page > 1 %}

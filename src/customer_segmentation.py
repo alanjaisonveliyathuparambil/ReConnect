@@ -5,19 +5,15 @@ from sklearn.impute import SimpleImputer
 from sklearn.metrics import silhouette_score
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
-
-
 def _choose_optimal_k(X_transformed, max_k=5):
     """Select cluster count k (2..max_k) using Silhouette Score (subsampled for speed)."""
     n_samples = X_transformed.shape[0]
     upper_k = min(max_k, n_samples - 1)
     if upper_k < 2:
         return 1
-
     best_k = min(4, upper_k) if upper_k >= 4 else 2
     best_score = -1.0
     sample_cap = min(2000, n_samples)
-
     for k in range(2, upper_k + 1):
         model = KMeans(n_clusters=k, random_state=42, n_init=5)
         labels = model.fit_predict(X_transformed)
@@ -34,13 +30,10 @@ def _choose_optimal_k(X_transformed, max_k=5):
             best_k = k
 
     return best_k
-
-
 def _describe_cluster(cluster_df, full_df, roles):
     """Generate a clear business label and plain-English description for a cluster."""
     tags = []
     details = []
-
     def compare_numeric(col_name, high_label, low_label, unit_prefix="", unit_suffix=""):
         if not col_name or col_name not in full_df.columns:
             return
@@ -69,7 +62,6 @@ def _describe_cluster(cluster_df, full_df, roles):
     compare_numeric(roles.get("age"), "Older Demographic", "Younger Demographic", unit_suffix=" yrs")
     compare_numeric(roles.get("tenure"), "Long-Tenure", "Newer Customers")
     compare_numeric(roles.get("purchase_count"), "Frequent Buyers", "Infrequent Buyers")
-
     if not details:
         for col in roles.get("numeric_features", [])[:2]:
             s = pd.to_numeric(cluster_df[col], errors="coerce").dropna()
@@ -83,11 +75,9 @@ def _describe_cluster(cluster_df, full_df, roles):
     description = "; ".join(details[:3]) if details else "General customer group"
     return label, description
 
-
 def segment_customers(data: pd.DataFrame, roles: dict, max_clusters: int = 5) -> pd.DataFrame:
     """Perform unsupervised customer segmentation on datasets without a churn target."""
     result = data.copy()
-
     numeric_features = [
         col for col in roles.get("numeric_features", [])
         if col in result.columns and result[col].nunique(dropna=True) > 1
@@ -98,9 +88,7 @@ def segment_customers(data: pd.DataFrame, roles: dict, max_clusters: int = 5) ->
         if col in result.columns
         and 1 < result[col].nunique(dropna=True) <= 20
     ]
-
     feature_columns = numeric_features + categorical_features
-
     if len(result) < 4 or len(feature_columns) == 0:
         result["Cluster_ID"] = 0
         result["Customer_Segment"] = "All Customers (Single Group)"
@@ -131,7 +119,6 @@ def segment_customers(data: pd.DataFrame, roles: dict, max_clusters: int = 5) ->
 
     preprocessor = ColumnTransformer(transformers=transformers)
     X_processed = preprocessor.fit_transform(result[feature_columns])
-
     optimal_k = _choose_optimal_k(X_processed, max_k=max_clusters)
 
     if optimal_k <= 1:
@@ -152,8 +139,6 @@ def segment_customers(data: pd.DataFrame, roles: dict, max_clusters: int = 5) ->
         base_name, desc = _describe_cluster(cluster_subset, result, roles)
         segment_names[cid] = f"Group {cid + 1}: {base_name}"
         segment_descriptions[cid] = desc
-
     result["Customer_Segment"] = result["Cluster_ID"].map(segment_names)
     result["Segment_Description"] = result["Cluster_ID"].map(segment_descriptions)
-
     return result

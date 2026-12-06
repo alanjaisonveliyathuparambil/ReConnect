@@ -20,12 +20,7 @@
                 <a href="/retention" class="nav-item active">
                     {% if has_churn %}Retention Intelligence{% else %}Customer Intelligence{% endif %}
                 </a>
-                
             </nav>
-            <div class="sidebar-bottom">
-                <p>Customer Intelligence Platform</p>
-                <span>Universal Engine v2.0</span>
-            </div>
         </aside>
 
         <main class="main-content">
@@ -63,7 +58,6 @@
                         {% endif %}
                     </span>
                 </div>
-
                 {% if not has_churn and not error %}
                 <div class="metric-card" style="margin-bottom: 20px; border-left: 4px solid #2563eb;">
                     <strong>Descriptive &amp; Unsupervised Intelligence Mode</strong>
@@ -73,7 +67,6 @@
                     </p>
                 </div>
                 {% endif %}
-
                 {% if error %}
                     <p style="color: #dc2626;">{{ error }}</p>
                 {% else %}
@@ -85,18 +78,15 @@
                         </div>
                         {% endfor %}
                     </div>
-
                     <div style="margin: 18px 0;">
                         <a class="export-button" href="/retention/export">
                             {% if has_churn %}Download Retention Intelligence CSV{% else %}Download Customer Intelligence CSV{% endif %}
                         </a>
                     </div>
-
                     <div class="section-heading">
                         <h3>Prioritized Customer Assessment</h3>
                         <span>Top {{ customers|length }} customers ranked by action priority</span>
                     </div>
-
                     <div class="table-container" style="overflow-x: auto;">
                         <table class="customer-table">
                             <thead>

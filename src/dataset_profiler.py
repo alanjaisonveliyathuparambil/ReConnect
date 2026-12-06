@@ -4,18 +4,13 @@ from src.column_mapper import (
     coerce_numeric_columns,
     detect_column_roles
 )
-
-
 def profile_dataset(data):
     if data is None or data.empty:
         raise ValueError("The uploaded dataset is empty.")
-
     columns = [str(column) for column in data.columns]
 
     if len(columns) != len(set(columns)):
         raise ValueError("Duplicate column names were found.")
-
-    # Initial role check to protect ID and target from numeric coercion
     initial_info = {
         "columns": columns,
         "numeric_columns": data.select_dtypes(include="number").columns.tolist(),
@@ -28,21 +23,17 @@ def profile_dataset(data):
     ]
 
     cleaned_data = coerce_numeric_columns(data, protected_columns=protected)
-
     numeric_columns = cleaned_data.select_dtypes(
         include="number"
     ).columns.tolist()
-
     categorical_columns = cleaned_data.select_dtypes(
         include=["object", "string", "category", "bool"]
     ).columns.tolist()
-
     dataset_info = {
         "columns": columns,
         "numeric_columns": numeric_columns,
         "categorical_columns": categorical_columns
     }
-
     roles = detect_column_roles(
         dataset_info,
         data=cleaned_data
@@ -70,30 +61,22 @@ def profile_dataset(data):
 
     if target_column and usable_feature_count >= 1:
         available_analyses.append("Churn Prediction")
-
     if usable_feature_count >= 1:
         available_analyses.append("Customer Segmentation")
-
     if roles["age"] or roles["gender"]:
         available_analyses.append("Demographic Analysis")
-
     if roles["income"]:
         available_analyses.append("Income Analysis")
-
     if roles["spending"] or roles["customer_value"] or roles["monthly_charges"]:
         available_analyses.append("Spending & Value Analysis")
-
     if roles["purchase_count"] or roles["purchase_recency"]:
         available_analyses.append("Purchase Behaviour Analysis")
-
     if roles["engagement"]:
         available_analyses.append("Engagement Analysis")
-
     missing_values = {
         str(column): int(cleaned_data[column].isna().sum())
         for column in cleaned_data.columns
     }
-
     missing_percentage = {
         str(column): round(
             cleaned_data[column].isna().mean() * 100,
@@ -101,7 +84,6 @@ def profile_dataset(data):
         )
         for column in cleaned_data.columns
     }
-
     profile = {
         "total_records": len(cleaned_data),
         "total_columns": len(cleaned_data.columns),
@@ -118,5 +100,4 @@ def profile_dataset(data):
         "duplicate_records": int(cleaned_data.duplicated().sum()),
         "column_roles": roles
     }
-
     return profile
