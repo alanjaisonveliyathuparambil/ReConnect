@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -23,7 +23,7 @@
                 <a href="{{ url_for('retention_page') }}" class="nav-item">
                     {% if profile and not profile.has_churn %}Customer Intelligence{% else %}Retention Intelligence{% endif %}
                 </a>
-                <a href="/datasets" class="nav-item">Dataset Manager</a>
+                
             </nav>
 
             <div class="sidebar-bottom">
@@ -61,7 +61,7 @@
             <section class="section">
                 <div class="section-heading">
                     <h3>Active Dataset &amp; Analysis Mode</h3>
-                    <a href="/datasets" class="reset-button">Manage / Switch Datasets</a>
+                    {% if is_custom_dataset %}<form method="POST" action="/datasets/reset" style="margin:0;"><button type="submit" class="reset-button">Reset to Default Dataset</button></form>{% endif %}
                 </div>
 
                 <div class="metric-card">

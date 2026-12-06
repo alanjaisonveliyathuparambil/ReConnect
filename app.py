@@ -12,10 +12,7 @@ from src.data_loader import (
     load_customer_data,
     set_active_dataset
 )
-from src.dataset_manager import (
-    inspect_and_store_dataset,
-    list_uploaded_datasets
-)
+from src.dataset_manager import inspect_and_store_dataset
 
 app = Flask(__name__)
 
@@ -24,7 +21,6 @@ UPLOAD_DIR = BASE_DIR / "data" / "uploads"
 
 app.config["MAX_CONTENT_LENGTH"] = 50 * 1024 * 1024
 
-# Lightweight in-memory cache so switching pages doesn't re-run ML training every click
 _ANALYSIS_CACHE = {
     "key": None,
     "data": None,
@@ -64,17 +60,7 @@ def _safe_mean(df, col):
     return round(float(series.mean()), 2)
 
 
-def _safe_sum(df, col):
-    if not col or col not in df.columns:
-        return None
-    series = pd.to_numeric(df[col], errors="coerce").dropna()
-    if len(series) == 0:
-        return None
-    return round(float(series.sum()), 2)
-
-
 def _build_dashboard_analytics(df, profile):
-    """Build dynamic KPIs, distributions, and chart payloads tailored to the active dataset."""
     roles = profile["column_roles"]
     has_churn = profile.get("has_churn", False)
 
@@ -186,7 +172,6 @@ def _build_dashboard_analytics(df, profile):
                 "colors": ["#2563eb", "#16a34a", "#f59e0b", "#8b5cf6", "#ec4899"]
             })
 
-    # Optional demographic / numeric charts based on available roles
     gender_col = roles.get("gender")
     if gender_col and gender_col in df.columns:
         g_counts = df[gender_col].fillna("Unknown").astype(str).value_counts().head(6)
@@ -250,7 +235,6 @@ def _build_dashboard_analytics(df, profile):
 
 
 def _select_customer_table_columns(df, profile):
-    """Select the cleanest, most informative columns for the Customers directory."""
     roles = profile["column_roles"]
     has_churn = profile.get("has_churn", False)
 
@@ -274,7 +258,6 @@ def _select_customer_table_columns(df, profile):
         if col and col in df.columns and col not in selected:
             selected.append(col)
 
-    # If very few semantic columns matched, add up to 4 raw feature columns
     if len(selected) < 3:
         for col in (roles.get("numeric_features", []) + roles.get("categorical_features", [])):
             if col in df.columns and col not in selected:
@@ -300,45 +283,6 @@ def upload_dataset():
         uploaded_file = request.files.get("dataset_file")
         result = inspect_and_store_dataset(uploaded_file, UPLOAD_DIR)
         set_active_dataset(result["file_path"])
-        _ANALYSIS_CACHE["key"] = None
-        return redirect(url_for("home", uploaded="success"))
-    except Exception as exception:
-        return redirect(url_for("home", upload_error=str(exception)))
-
-
-@app.route("/datasets", methods=["GET", "POST"])
-def dataset_manager_page():
-    result = None
-    error = None
-
-    if request.method == "POST":
-        try:
-            uploaded_file = request.files.get("dataset_file")
-            result = inspect_and_store_dataset(uploaded_file, UPLOAD_DIR)
-            if request.form.get("activate_now") == "1":
-                set_active_dataset(result["file_path"])
-                _ANALYSIS_CACHE["key"] = None
-                return redirect(url_for("home", uploaded="success"))
-        except Exception as exception:
-            error = str(exception)
-
-    active_path = get_active_dataset_path()
-    uploaded_datasets = list_uploaded_datasets(UPLOAD_DIR, active_path=active_path)
-
-    return render_template(
-        "dataset_manager.html",
-        result=result,
-        error=error,
-        uploaded_datasets=uploaded_datasets,
-        active_dataset_name=active_path.name if active_path else "Original customers.csv"
-    )
-
-
-@app.route("/datasets/activate/<stored_name>", methods=["POST"])
-def activate_existing_dataset(stored_name):
-    try:
-        target_file = UPLOAD_DIR / Path(stored_name).name
-        set_active_dataset(target_file)
         _ANALYSIS_CACHE["key"] = None
         return redirect(url_for("home", uploaded="success"))
     except Exception as exception:
@@ -386,7 +330,6 @@ def home():
         summary = get_activity_summary(data)
         analytics = _build_dashboard_analytics(data, profile)
 
-        # Show clean original columns + key generated columns in preview
         preview_cols = ["Customer_Reference"] + profile["columns"][:7]
         if profile.get("has_churn"):
             preview_cols += ["Churn_Probability", "Risk_Level"]
@@ -403,6 +346,7 @@ def home():
             summary=summary,
             customer_preview=customer_preview,
             active_dataset_name=active_dataset_name,
+            is_custom_dataset=active_dataset is not None,
             upload_success=upload_success,
             upload_error=upload_error,
             error=None
@@ -416,6 +360,7 @@ def home():
             summary=summary,
             customer_preview=[],
             active_dataset_name=active_dataset_name,
+            is_custom_dataset=active_dataset is not None,
             upload_success=upload_success,
             upload_error=upload_error,
             error=str(exception)
@@ -434,7 +379,6 @@ def customers_page():
         page = max(1, request.args.get("page", 1, type=int) or 1)
         page_size = 20
 
-        # Build context-aware filter dropdown options
         if has_churn and "Risk_Level" in data.columns:
             filter_label = "Risk Level"
             filter_column = "Risk_Level"
@@ -455,7 +399,6 @@ def customers_page():
         if selected_filter != "All" and filter_column in data.columns:
             data = data[data[filter_column].astype(str) == selected_filter]
 
-        # Universal search across Customer_Reference, customer_id, categorical & segment columns
         if search:
             roles = profile["column_roles"]
             search_cols = [
@@ -613,7 +556,6 @@ def retention_page():
         if has_churn:
             high_risk = int((data["Risk_Level"] == "High").sum())
             medium_risk = int((data["Risk_Level"] == "Medium").sum())
-            low_risk = int((data["Risk_Level"] == "Low").sum())
             validation_auc = data.attrs.get("model_validation_auc")
             summary_cards = [
                 {"label": "Total Customers", "value": f"{len(data):,}"},
