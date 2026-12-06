@@ -1,0 +1,10 @@
+﻿connect/
+__pycache__/
+**/__pycache__/
+*.pyc
+*.pkl
+data/uploads/*
+!data/uploads/.gitkeep
+data/active_dataset.txt
+.vscode/
+.DS_Store

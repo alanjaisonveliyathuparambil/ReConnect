@@ -17,13 +17,17 @@
             <nav>
                 <a href="/" class="nav-item">Dashboard</a>
                 <a href="/customers" class="nav-item active">Customers</a>
-                <a href="{{ url_for('retention_page') }}" class="nav-item">Retention Intelligence</a>
+                <a href="{{ url_for('retention_page') }}" class="nav-item">
+                    {% if profile and not profile.has_churn %}Customer Intelligence{% else %}Retention Intelligence{% endif %}
+                </a>
+                <a href="/datasets" class="nav-item">Dataset Manager</a>
             </nav>
             <div class="sidebar-bottom">
                 <p>Customer Intelligence Platform</p>
-                <span>Version 1.0</span>
+                <span>Universal Engine v2.0</span>
             </div>
         </aside>
+
         <main class="main-content">
             <header class="topbar">
                 <div>
@@ -38,39 +42,53 @@
                     </div>
                 </div>
             </header>
+
             <section class="section">
                 <div class="section-heading">
                     <h3>All Customers</h3>
-                    <span>{{ total_customers }} customers found</span>
+                    <span>{{ "{:,}".format(total_customers) }} customers found</span>
                 </div>
+
                 <form method="GET" action="/customers" class="filter-form">
-                    <input type="text" name="search" placeholder="Search reference, country or city..." value="{{ search }}">
-                    <select name="status">
-                        <option value="All" {% if selected_status == "All" %}selected{% endif %}>All Statuses</option>
-                        <option value="Active" {% if selected_status == "Active" %}selected{% endif %}>Active</option>
-                        <option value="Cooling Down" {% if selected_status == "Cooling Down" %}selected{% endif %}>Cooling Down</option>
-                        <option value="Inactive" {% if selected_status == "Inactive" %}selected{% endif %}>Inactive</option>
-                        <option value="Dormant" {% if selected_status == "Dormant" %}selected{% endif %}>Dormant</option>
-                        <option value="Unknown" {% if selected_status == "Unknown" %}selected{% endif %}>Unknown</option>
+                    <input
+                        type="text"
+                        name="search"
+                        placeholder="Search reference, ID, segment, or attributes..."
+                        value="{{ search }}"
+                    >
+
+                    <select name="filter" aria-label="{{ filter_label }}">
+                        {% for opt in filter_options %}
+                            <option value="{{ opt }}" {% if selected_filter == opt %}selected{% endif %}>
+                                {% if opt == "All" %}All {{ filter_label }}s{% else %}{{ opt }}{% endif %}
+                            </option>
+                        {% endfor %}
                     </select>
+
+                    <select name="sort" aria-label="Sort order">
+                        <option value="default" {% if sort_by == "default" %}selected{% endif %}>Sort: Reference (A-Z)</option>
+                        <option value="priority" {% if sort_by == "priority" %}selected{% endif %}>Sort: Highest Priority</option>
+                        {% if profile and profile.has_churn %}
+                            <option value="churn" {% if sort_by == "churn" %}selected{% endif %}>Sort: Highest Churn Risk</option>
+                        {% endif %}
+                    </select>
+
                     <button type="submit">Apply Filters</button>
                     <a href="/customers" class="reset-button">Reset</a>
                 </form>
+
                 {% if error %}
-                    <p>{{ error }}</p>
+                    <p style="color: #dc2626;">{{ error }}</p>
                 {% else %}
-                    <div class="table-container">
+                    <div class="table-container" style="overflow-x: auto;">
                         <table class="customer-table">
                             <thead>
                                 <tr>
                                     <th>S.No.</th>
                                     <th>Reference</th>
-                                    <th>Country</th>
-                                    <th>City</th>
-                                    <th>Last Purchase (Days)</th>
-                                    <th>Total Purchases</th>
-                                    <th>Lifetime Value</th>
-                                    <th>Status</th>
+                                    {% for col in display_columns %}
+                                        <th>{{ col.replace('_', ' ') }}</th>
+                                    {% endfor %}
                                 </tr>
                             </thead>
                             <tbody>
@@ -81,29 +99,37 @@
                                             <a href="{{ url_for('customer_profile', reference=customer.Customer_Reference) }}">
                                                 {{ customer.Customer_Reference }}
                                             </a>
-                                        </td>                                        
-                                        <td>{{ customer.Country }}</td>
-                                        <td>{{ customer.City }}</td>
-                                        <td>{{ customer.Days_Since_Last_Purchase }}</td>
-                                        <td>{{ customer.Total_Purchases }}</td>
-                                        <td>{{ customer.Lifetime_Value }}</td>
-                                        <td><span class="status-label">{{ customer.Customer_Status }}</span></td>
+                                        </td>
+                                        {% for col in display_columns %}
+                                            <td>
+                                                {% if col == 'Churn_Probability' %}
+                                                    {{ customer[col] }}%
+                                                {% elif col in ['Risk_Level', 'Priority_Level'] %}
+                                                    <span class="status-label {{ customer[col]|lower }}">{{ customer[col] }}</span>
+                                                {% elif col == 'Customer_Segment' %}
+                                                    <span class="status-label">{{ customer[col] }}</span>
+                                                {% else %}
+                                                    {{ customer[col] }}
+                                                {% endif %}
+                                            </td>
+                                        {% endfor %}
                                     </tr>
                                 {% else %}
                                     <tr>
-                                        <td colspan="7">No customers found.</td>
+                                        <td colspan="{{ display_columns|length + 2 }}">No customers match your current filters.</td>
                                     </tr>
                                 {% endfor %}
                             </tbody>
                         </table>
                     </div>
+
                     <div class="pagination">
                         <span>Page {{ page }} of {{ total_pages }}</span>
                         {% if page > 1 %}
-                            <a href="{{ url_for('customers_page', search=search, status=selected_status, page=page-1) }}">Previous</a>
+                            <a href="{{ url_for('customers_page', search=search, filter=selected_filter, sort=sort_by, page=page-1) }}">Previous</a>
                         {% endif %}
                         {% if page < total_pages %}
-                            <a href="{{ url_for('customers_page', search=search, status=selected_status, page=page+1) }}">Next</a>
+                            <a href="{{ url_for('customers_page', search=search, filter=selected_filter, sort=sort_by, page=page+1) }}">Next</a>
                         {% endif %}
                     </div>
                 {% endif %}

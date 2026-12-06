@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Retention Intelligence | ReConnect</title>
+    <title>{% if has_churn %}Retention Intelligence{% else %}Customer Intelligence{% endif %} | ReConnect</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
@@ -17,11 +17,14 @@
             <nav>
                 <a href="/" class="nav-item">Dashboard</a>
                 <a href="/customers" class="nav-item">Customers</a>
-                <a href="/retention" class="nav-item active">Retention Intelligence</a>
+                <a href="/retention" class="nav-item active">
+                    {% if has_churn %}Retention Intelligence{% else %}Customer Intelligence{% endif %}
+                </a>
+                <a href="/datasets" class="nav-item">Dataset Manager</a>
             </nav>
             <div class="sidebar-bottom">
                 <p>Customer Intelligence Platform</p>
-                <span>Version 1.0</span>
+                <span>Universal Engine v2.0</span>
             </div>
         </aside>
 
@@ -29,7 +32,9 @@
             <header class="topbar">
                 <div>
                     <p class="welcome">CUSTOMER INTELLIGENCE</p>
-                    <h2>Retention Intelligence</h2>
+                    <h2>
+                        {% if has_churn %}Retention Intelligence{% else %}Customer Segmentation &amp; Value Intelligence{% endif %}
+                    </h2>
                 </div>
                 <div class="admin">
                     <div class="avatar">A</div>
@@ -42,46 +47,73 @@
 
             <section class="section">
                 <div class="section-heading">
-                    <h3>Customer Retention Overview</h3>
-                    <span>Engagement and churn risk analysis</span>
+                    <h3>
+                        {% if has_churn %}
+                            Churn Risk &amp; Retention Overview
+                        {% else %}
+                            Behavioral Segmentation &amp; Recommendations Overview
+                        {% endif %}
+                    </h3>
+                    <span>
+                        {% if has_churn %}
+                            Supervised churn prediction &amp; prioritized retention
+                            {% if validation_auc %} &bull; Validation ROC-AUC: <strong>{{ validation_auc }}</strong>{% endif %}
+                        {% else %}
+                            Unsupervised customer clustering &amp; value scoring (no churn column in dataset)
+                        {% endif %}
+                    </span>
                 </div>
 
+                {% if not has_churn and not error %}
+                <div class="metric-card" style="margin-bottom: 20px; border-left: 4px solid #2563eb;">
+                    <strong>Descriptive &amp; Unsupervised Intelligence Mode</strong>
+                    <p style="margin-top: 4px; font-size: 0.92rem;">
+                        This dataset does not contain a churn target column, so ReConnect has automatically switched to
+                        unsupervised customer segmentation, spending/value prioritisation, and tailored engagement recommendations.
+                    </p>
+                </div>
+                {% endif %}
+
                 {% if error %}
-                    <p>{{ error }}</p>
+                    <p style="color: #dc2626;">{{ error }}</p>
                 {% else %}
                     <div class="retention-cards">
+                        {% for card in summary_cards %}
                         <div class="retention-card">
-                            <p>Total Customers</p>
-                            <h2>{{ total_customers }}</h2>
+                            <p>{{ card.label }}</p>
+                            <h2>{{ card.value }}</h2>
                         </div>
-                        <div class="retention-card">
-                            <p>Customers Needing Attention</p>
-                            <h2>{{ total_at_risk }}</h2>
-                        </div>
-                        <div class="retention-card">
-                            <p>High Priority Customers</p>
-                            <h2>{{ high_priority }}</h2>
-                        </div>
+                        {% endfor %}
                     </div>
 
-                    <a class="export-button" href="/retention/export">Download CSV Report</a>
+                    <div style="margin: 18px 0;">
+                        <a class="export-button" href="/retention/export">
+                            {% if has_churn %}Download Retention Intelligence CSV{% else %}Download Customer Intelligence CSV{% endif %}
+                        </a>
+                    </div>
 
                     <div class="section-heading">
-                        <h3>Customer Retention Analysis</h3>
-                        <span>Priority-wise customer assessment</span>
+                        <h3>Prioritized Customer Assessment</h3>
+                        <span>Top {{ customers|length }} customers ranked by action priority</span>
                     </div>
 
-                    <div class="table-container">
+                    <div class="table-container" style="overflow-x: auto;">
                         <table class="customer-table">
                             <thead>
                                 <tr>
                                     <th>Reference</th>
-                                    <th>Location</th>
-                                    <th>Churn Probability</th>
-                                    <th>Risk Level</th>
-                                    <th>Engagement</th>
-                                    <th>Indicators</th>
-                                    <th>Recommendations</th>
+                                    {% for col in context_cols %}
+                                        <th>{{ col.replace('_', ' ') }}</th>
+                                    {% endfor %}
+                                    {% if has_churn %}
+                                        <th>Churn Prob.</th>
+                                        <th>Risk Level</th>
+                                        <th>Signals / Indicators</th>
+                                    {% else %}
+                                        <th>Customer Segment</th>
+                                        <th>Segment Profile</th>
+                                    {% endif %}
+                                    <th>Recommended Actions</th>
                                     <th>Priority Score</th>
                                     <th>Priority</th>
                                 </tr>
@@ -89,18 +121,28 @@
                             <tbody>
                                 {% for customer in customers %}
                                 <tr>
-                                    <td>{{ customer.Customer_Reference }}</td>
-                                    <td>{{ customer.City }}, {{ customer.Country }}</td>
-                                    <td>{{ customer.Churn_Probability }}%</td>
-                                    <td class="{{ customer.Risk_Level|lower }}">{{ customer.Risk_Level }}</td>
-                                    <td>{{ customer.Engagement_Level }}</td>
-                                    <td class="indicator-list">
-                                        {% for indicator in customer.Engagement_Indicators %}
-                                            {{ indicator }}{% if not loop.last %}<br>{% endif %}
-                                        {% else %}
-                                            No warning signs
-                                        {% endfor %}
+                                    <td>
+                                        <a href="{{ url_for('customer_profile', reference=customer.Customer_Reference) }}">
+                                            {{ customer.Customer_Reference }}
+                                        </a>
                                     </td>
+                                    {% for col in context_cols %}
+                                        <td>{{ customer[col] }}</td>
+                                    {% endfor %}
+                                    {% if has_churn %}
+                                        <td><strong>{{ customer.Churn_Probability }}%</strong></td>
+                                        <td class="{{ customer.Risk_Level|lower }}">{{ customer.Risk_Level }}</td>
+                                        <td class="indicator-list">
+                                            {% for indicator in customer.Engagement_Indicators %}
+                                                {{ indicator }}{% if not loop.last %}<br>{% endif %}
+                                            {% else %}
+                                                No warning flags
+                                            {% endfor %}
+                                        </td>
+                                    {% else %}
+                                        <td><span class="status-label">{{ customer.Customer_Segment }}</span></td>
+                                        <td><small>{{ customer.Segment_Description }}</small></td>
+                                    {% endif %}
                                     <td class="recommendation-list">
                                         {% for recommendation in customer.Retention_Recommendations %}
                                             {{ recommendation }}{% if not loop.last %}<br>{% endif %}
@@ -117,9 +159,6 @@
                             </tbody>
                         </table>
                     </div>
-                    <p style="color: #718096; margin-top: 15px;">
-                        Showing the top {{ customers|length }} customers based on retention priority.
-                    </p>
                 {% endif %}
             </section>
         </main>
